@@ -2,7 +2,24 @@ name: Build flatpak
 
 on:
   push:
+    branches:
+      - '**'
+    tags:
+      - 'version_*'
   workflow_dispatch:
+    inputs:
+      enable_sentry:
+        description: 'Enable sentry'
+        default: false
+        type: boolean
+      release_build:
+        description: 'Release build'
+        default: false
+        type: boolean
+      debug_symbols:
+        description: 'Debug symbols'
+        default: false
+        type: boolean
 
 jobs:
   build_flatpak:
@@ -10,3 +27,6 @@ jobs:
     secrets: inherit
     with:
       actions_branch: master
+      enable_sentry: ${{ inputs.enable_sentry || false }}
+      release_build: ${{ inputs.release_build || startsWith(github.ref, 'refs/tags/version_') }}
+      debug_symbols: ${{ inputs.debug_symbols || false }}

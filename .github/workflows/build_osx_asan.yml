@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - release
   workflow_dispatch:
 
 jobs:
@@ -12,4 +13,6 @@ jobs:
     secrets: inherit
     with:
       with_asan: true
+      enable_sentry:  false
+      release_build: false
       actions_branch: master

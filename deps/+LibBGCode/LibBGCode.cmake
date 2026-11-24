@@ -1,8 +1,8 @@
 set(LibBGCode_SOURCE_DIR "" CACHE PATH "Optionally specify local LibBGCode source directory")
 
 set(_source_dir_line
-    URL https://github.com/prusa3d/libbgcode/archive/5041c093b33e2748e76d6b326f2251310823f3df.zip
-    URL_HASH SHA256=c323aa196a82d75f08a5b114c95f2d1a019e84b555a196e55d8ea52e5787284c)
+        URL https://github.com/prusa3d/libbgcode/archive/167c8e19a26e74de42bbb3622480ee04a9420394.zip
+        URL_HASH SHA256=68f82acf1855227d0db8b2af847638dfba0973dab6f568ce879bbb418b732266)
 
 if (LibBGCode_SOURCE_DIR)
     set(_source_dir_line "SOURCE_DIR;${LibBGCode_SOURCE_DIR};BUILD_ALWAYS;ON")
@@ -26,8 +26,13 @@ add_cmake_project(LibBGCode
     CMAKE_ARGS
         -DLibBGCode_BUILD_TESTS:BOOL=OFF
         -DLibBGCode_BUILD_CMD_TOOL:BOOL=OFF
+        -DCMAKE_FIND_ROOT_PATH=/
 )
 
 # set(DEP_LibBGCode_deps_DEPENDS ZLIB Boost)
 # set(DEP_LibBGCode_DEPENDS LibBGCode_deps)
-set(DEP_LibBGCode_DEPENDS ZLIB Boost heatshrink)
+if (EMSCRIPTEN)
+    set(DEP_LibBGCode_DEPENDS heatshrink)
+else ()
+    set(DEP_LibBGCode_DEPENDS ZLIB Boost heatshrink)
+endif ()
