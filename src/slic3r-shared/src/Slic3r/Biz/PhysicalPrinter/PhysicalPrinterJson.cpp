@@ -39,6 +39,8 @@ std::string host_type_to_serialized(PrintHostType type)
         return "repetier";
     case Domain::MKS:
         return "mks";
+    case Domain::ThreeDPrinterOS:
+        return "3dprinteros";
     }
     return "prusalink";
 }
@@ -65,6 +67,8 @@ PrintHostType host_type_from_serialized(const std::string& s)
         return Domain::Repetier;
     if (s == "mks")
         return Domain::MKS;
+    if (s == "3dprinteros")
+        return Domain::ThreeDPrinterOS;
     return Domain::PrusaLink;
 }
 

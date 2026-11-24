@@ -13,6 +13,7 @@ std::string print_host_type_to_string(PrintHostType type) {
         case AstroBox:          return "AstroBox";
         case Repetier:          return "Repetier";
         case MKS:               return "MKS";
+        case ThreeDPrinterOS:   return "3DPrinterOS";
         default:                return "Unknown";
     }
 }

@@ -12,6 +12,7 @@
 #include "Slic3r/Biz/PrintHost/PrintHostAstroBox.hpp"
 #include "Slic3r/Biz/PrintHost/PrintHostRepetier.hpp"
 #include "Slic3r/Biz/PrintHost/PrintHostMKS.hpp"
+#include "Slic3r/Biz/PrintHost/PrintHost3DPrinterOS.hpp"
 #include <type_traits>
 
 namespace Slic3r::Biz::PrintHost {
@@ -46,6 +47,8 @@ create_print_host(PhysicalPrinter::PhysicalPrinterConfig config, PrintHostJobDat
                 return std::make_unique<PrintHostRepetier>(std::move(config), std::move(data));
             case PrintHostType::MKS:
                 return std::make_unique<PrintHostMKS>(std::move(config), std::move(data));
+            case PrintHostType::ThreeDPrinterOS:
+                return std::make_unique<PrintHost3DPrinterOS>(std::move(config), std::move(data));
             default:
                 ASSERT(false);
                 return nullptr;

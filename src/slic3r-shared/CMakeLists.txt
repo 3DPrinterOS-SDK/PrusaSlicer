@@ -1035,6 +1035,8 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/PrintHost/PrintHostAstroBox.hpp
         include/Slic3r/Biz/PrintHost/PrintHostRepetier.hpp
         include/Slic3r/Biz/PrintHost/PrintHostMKS.hpp
+        include/Slic3r/Biz/PrintHost/PrintHost3DPrinterOS.hpp
+        include/Slic3r/Biz/PrintHost/ThreeDPrinterOSClient.hpp
         include/Slic3r/Biz/PrintHost/PrintHostJobInfoTag.hpp
         include/Slic3r/Biz/PrintHost/PrintHostJobData.hpp
         src/Slic3r/Biz/PrintHost/PrintHostJobManager.cpp
@@ -1051,6 +1053,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/Biz/PrintHost/PrintHostAstroBox.cpp
         src/Slic3r/Biz/PrintHost/PrintHostRepetier.cpp
         src/Slic3r/Biz/PrintHost/PrintHostMKS.cpp
+        src/Slic3r/Biz/PrintHost/PrintHost3DPrinterOS.cpp
+        src/Slic3r/Biz/PrintHost/ThreeDPrinterOSClient.cpp
         src/Slic3r/Biz/PrintHost/PrintHostJobData.cpp
 
         include/Slic3r/Biz/Emboss/IFontManager.hpp
@@ -1284,6 +1288,8 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/App/PrusaLinkStorageListener.hpp
         src/Slic3r/App/PrusaLinkStorageListener.cpp
+        include/Slic3r/App/ThreeDPrinterOS.hpp
+        src/Slic3r/App/ThreeDPrinterOS.cpp
 
         include/Slic3r/Biz/FileDownloader/FileDownloaderInteractor.hpp
         src/Slic3r/Biz/FileDownloader/FileDownloaderInteractor.cpp

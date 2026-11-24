@@ -10,6 +10,8 @@ enum class PrintHostJobInfoTag
     Resolve,
     OperationType,
     Storage,
+    // Message is a URL the user should be taken to (e.g. 3DPrinterOS quick print page).
+    OpenUrl,
     // Tags used int PS2 implementation (might have to be implemented when Physical printer presets are implemented)
     //ConnectPrinterAddress,
     //complete_with_warning

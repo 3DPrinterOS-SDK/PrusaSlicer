@@ -663,6 +663,11 @@ void DesktopApp::finish_init()
         .add_listener<Biz::Platform::JobManager::IJobManagerStatusChangedListener>(
             m_prusalink_storage_listener.get()
         );
+    m_3dprinteros_open_url_listener = std::make_unique<ThreeDPrinterOS::OpenUrlListener>();
+    platform_services.job_manager()
+        .add_listener<Biz::Platform::JobManager::IJobManagerStatusChangedListener>(
+            m_3dprinteros_open_url_listener.get()
+        );
 
     app_services.pop_notification_center().set_switch_left_tab_fn(
         std::bind(

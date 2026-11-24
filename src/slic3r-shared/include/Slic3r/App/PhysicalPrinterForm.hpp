@@ -10,6 +10,7 @@
 #include "Slic3r/App/Yoga/Dialog.hpp"
 #include "Slic3r/App/Yoga/ListView.hpp"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,9 @@ private:
     void browse_ca_file();
 
     void load_connection_fields(const Biz::PhysicalPrinter::PrinterUpload& upload);
+    bool is_3dprinteros_selected() const;
+    void update_3dprinteros_account();
+    void on_3dprinteros_login_clicked();
     void rebuild_auth_type_options(Domain::PrintHostAuthType desired);
     Domain::PrintHostAuthType current_auth_type() const;
 
@@ -129,6 +133,14 @@ private:
     Yoga::Text* m_test_status_detail{nullptr};
     Yoga::LayoutButton* m_test_button{nullptr};
     Yoga::LayoutButton* m_save_button{nullptr};
+
+    // 3DPrinterOS cloud account (the host uses the browser login instead of the auth fields).
+    Yoga::Item* m_3dprinteros_group{nullptr};
+    Yoga::Text* m_3dprinteros_status{nullptr};
+    Yoga::LayoutButton* m_3dprinteros_login_button{nullptr};
+    std::string m_3dprinteros_login_job;
+    /// Expires with the form, so that job callbacks do not touch a destroyed form.
+    std::shared_ptr<bool> m_alive{std::make_shared<bool>(true)};
 
     // Guards the widget callbacks while the form is being populated.
     bool m_loading{false};

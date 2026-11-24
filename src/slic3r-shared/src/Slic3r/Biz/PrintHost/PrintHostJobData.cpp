@@ -13,6 +13,7 @@ std::vector<PrintHostAfterUploadAction> get_post_upload_actions(Domain::PrintHos
     case Domain::PrintHostType::AstroBox:
     case Domain::PrintHostType::Repetier:
     case Domain::PrintHostType::MKS:
+    case Domain::PrintHostType::ThreeDPrinterOS:
         return {PrintHostAfterUploadAction::StartPrint};
     case Domain::PrintHostType::Duet:
         return {PrintHostAfterUploadAction::StartPrint, PrintHostAfterUploadAction::StartSimulation};

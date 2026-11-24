@@ -2,6 +2,7 @@
 #include "Slic3r/App/ResultExport/ExportPathSelect.hpp"
 #include "Slic3r/App/Browser/BrowserLogicConnectSelect.hpp"
 #include "Slic3r/App/AppServices.hpp"
+#include "Slic3r/App/ThreeDPrinterOS.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
 
 #include <Slic3r/Biz/Platform/PlatformServices.hpp>
@@ -145,6 +146,27 @@ std::function<void()> upload_gcode_to_print_host(Biz::ProjectInteractor& project
                     Biz::PrintHost::PrintHostAfterUploadAction post_action
                 ) {
                     if (file_path.empty()) {
+                        return;
+                    }
+                    const auto* upload =
+                        std::get_if<Biz::PhysicalPrinter::PrinterUpload>(&print_host_config->payload);
+                    if (upload && upload->type == Domain::PrintHostType::ThreeDPrinterOS) {
+                        // The cloud needs the project and printer type of the file.
+                        const Domain::SlicingId slicing_id = pi_raw->selected_bed_slicing_id();
+                        ThreeDPrinterOS::choose_upload_options(
+                            *pi_raw,
+                            *print_host_config,
+                            [pi_raw, print_host_config, slicing_id, file_path, post_action](std::string options)
+                            {
+                                pi_raw->do_result_upload(
+                                    slicing_id,
+                                    file_path,
+                                    post_action,
+                                    *print_host_config,
+                                    std::move(options)
+                                );
+                            }
+                        );
                         return;
                     }
                     pi_raw->do_result_upload(

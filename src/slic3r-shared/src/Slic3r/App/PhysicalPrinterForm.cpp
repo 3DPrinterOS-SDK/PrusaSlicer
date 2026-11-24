@@ -12,6 +12,8 @@
 #include "Slic3r/App/IDialogManager.hpp"
 #include "Slic3r/App/Theme.hpp"
 #include "Slic3r/App/WarningPanel.hpp"
+#include "Slic3r/App/ThreeDPrinterOS.hpp"
+#include "Slic3r/Biz/PrintHost/ThreeDPrinterOSClient.hpp"
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/App/Yoga/Item.hpp"
 #include "Slic3r/App/Yoga/Icon.hpp"
@@ -51,6 +53,7 @@ constexpr Domain::PrintHostType HOST_TYPES[] = {
     Domain::AstroBox,
     Domain::Repetier,
     Domain::MKS,
+    Domain::ThreeDPrinterOS,
 };
 
 int host_type_to_index(Domain::PrintHostType type)
@@ -85,6 +88,9 @@ std::vector<Domain::PrintHostAuthType> supported_auth_types(Domain::PrintHostTyp
     case Domain::FlashAir:
     case Domain::MKS:
         return {Auth::None, Auth::ApiKey};
+    case Domain::ThreeDPrinterOS:
+        // Authenticated by the browser login session.
+        return {Auth::None};
     case Domain::OctoPrint:
     case Domain::Duet:
     case Domain::AstroBox:
@@ -124,6 +130,7 @@ PhysicalPrinterForm::~PhysicalPrinterForm()
 {
     m_nozzle_list_view->set_source_list(nullptr, true);
     m_physical_printer_interactor.cancel_edited_printer_connection_test();
+    ThreeDPrinterOS::cancel_login(m_3dprinteros_login_job);
 }
 
 void PhysicalPrinterForm::set_printer_config(
@@ -354,7 +361,8 @@ void PhysicalPrinterForm::build_form()
             "FlashAir",
             "AstroBox",
             "Repetier",
-            "MKS"
+            "MKS",
+            "3DPrinterOS"
         };
         m_host_type = row->emplace_back<ComboBox>(std::move(labels));
         m_host_type->set_flex_grow(1);
@@ -366,6 +374,9 @@ void PhysicalPrinterForm::build_form()
         {
             // Available auth types depend on the host type.
             rebuild_auth_type_options(current_auth_type());
+            if (is_3dprinteros_selected() && m_host->text().empty()) {
+                m_host->set_text(Biz::PrintHost::ThreeDPrinterOS::default_host());
+            }
             update_field_visibility();
             test();
         };
@@ -408,6 +419,20 @@ void PhysicalPrinterForm::build_form()
             "required for authentication."
         )
     );
+    // 3DPrinterOS account
+    {
+        auto [group, row]   = make_row(m_connection_box, _u8L("3DPrinterOS account"));
+        m_3dprinteros_group = group;
+        row->set_align_items(YGAlignCenter);
+        m_3dprinteros_status = row->emplace_back<Text>(std::string{});
+        m_3dprinteros_status->set_flex_grow(1);
+        m_3dprinteros_status->set_wrap_mode(Text::WrapMode::WrapElide);
+        m_3dprinteros_login_button = row->emplace_back<LayoutButton>(_u8L("Log In"));
+        m_3dprinteros_login_button->set_content_padding({10_fpx, 4_fpx});
+        m_3dprinteros_login_button->callbacks().action = [this] { on_3dprinteros_login_clicked(); };
+        group->set_visible(false);
+    }
+
     m_user     = add_input(m_connection_box, m_user_group, _u8L("User"));
     m_password = add_input(m_connection_box, m_password_group, _u8L("Password"));
     m_password->set_input_flags(ImGuiInputTextFlags_Password);
@@ -628,7 +653,14 @@ void PhysicalPrinterForm::update_field_visibility()
     const bool show_api_key = auth == Domain::PrintHostAuthType::ApiKey;
     const bool show_digest  = auth == Domain::PrintHostAuthType::Digest;
 
+    const bool is_3dprinteros = !is_local && is_3dprinteros_selected();
+
     m_connection_box->set_visible(!is_local);
+    m_auth_group->set_visible(!is_3dprinteros);
+    m_3dprinteros_group->set_visible(is_3dprinteros);
+    if (is_3dprinteros) {
+        update_3dprinteros_account();
+    }
     m_api_key_group->set_visible(show_api_key);
     m_user_group->set_visible(show_digest);
     m_password_group->set_visible(show_digest);
@@ -679,6 +711,78 @@ void PhysicalPrinterForm::rebuild_auth_type_options(Domain::PrintHostAuthType de
     m_auth_type->set_items(labels);
     m_auth_type->set_current_index(index);
     m_loading = prev_loading;
+}
+
+bool PhysicalPrinterForm::is_3dprinteros_selected() const
+{
+    return host_type_from_index(m_host_type->current_index()) == Domain::ThreeDPrinterOS;
+}
+
+void PhysicalPrinterForm::update_3dprinteros_account()
+{
+    if (!m_3dprinteros_login_job.empty()) {
+        // TRN Status of the 3DPrinterOS login, the user confirms it in the opened web page.
+        m_3dprinteros_status->set_text(_u8L("Confirm the login in your web browser..."));
+        // TRN Button cancelling the running 3DPrinterOS login.
+        m_3dprinteros_login_button->set_label(_u8L("Cancel"));
+        return;
+    }
+    const std::string account = ThreeDPrinterOS::logged_in_account();
+    if (account.empty()) {
+        m_3dprinteros_status->set_text(_u8L("Not logged in"));
+        m_3dprinteros_login_button->set_label(_u8L("Log In"));
+    } else {
+        // TRN {} is the e-mail of the 3DPrinterOS account.
+        m_3dprinteros_status->set_text(fmt::format(fmt::runtime(_u8L("Logged in as {}")), account));
+        m_3dprinteros_login_button->set_label(_u8L("Log Out"));
+    }
+}
+
+void PhysicalPrinterForm::on_3dprinteros_login_clicked()
+{
+    if (!m_3dprinteros_login_job.empty()) {
+        ThreeDPrinterOS::cancel_login(m_3dprinteros_login_job);
+        m_3dprinteros_login_job.clear();
+        clear_test_status();
+        update_3dprinteros_account();
+        return;
+    }
+    if (!ThreeDPrinterOS::logged_in_account().empty()) {
+        ThreeDPrinterOS::log_out();
+        clear_test_status();
+        update_3dprinteros_account();
+        return;
+    }
+
+    const PhysicalPrinterConfig config = edited_config();
+    const auto* upload                 = std::get_if<PrinterUpload>(&config.payload);
+    clear_test_status();
+    // Filled once the job starts; a result of a canceled (older) login is ignored.
+    auto job_name = std::make_shared<std::string>();
+    m_3dprinteros_login_job = ThreeDPrinterOS::start_login(
+        config.host,
+        upload ? upload->ca_file : std::string{},
+        [this, alive = std::weak_ptr<bool>(m_alive), job_name](ThreeDPrinterOS::LoginResult result)
+        {
+            if (alive.expired() || m_3dprinteros_login_job != *job_name) {
+                return;
+            }
+            m_3dprinteros_login_job.clear();
+            update_3dprinteros_account();
+            if (result.ok) {
+                set_test_status(
+                    // TRN {} is the e-mail of the 3DPrinterOS account.
+                    fmt::format(fmt::runtime(_u8L("Logged in to 3DPrinterOS as {}.")), result.message),
+                    {},
+                    Platform::Color::Success
+                );
+            } else {
+                set_test_status(_u8L("Login to 3DPrinterOS failed."), result.message, Platform::Color::Error);
+            }
+        }
+    );
+    *job_name = m_3dprinteros_login_job;
+    update_3dprinteros_account();
 }
 
 Domain::PrintHostAuthType PhysicalPrinterForm::current_auth_type() const

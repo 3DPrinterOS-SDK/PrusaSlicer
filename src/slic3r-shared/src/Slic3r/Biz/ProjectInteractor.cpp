@@ -1004,7 +1004,8 @@ void ProjectInteractor::do_result_upload(
     const Domain::SlicingId id,
     const std::string& filename,
     PrintHost::PrintHostAfterUploadAction post_action,
-    const PhysicalPrinter::PhysicalPrinterConfig& print_host_config
+    const PhysicalPrinter::PhysicalPrinterConfig& print_host_config,
+    std::string request_body_json
 )
 {
     set_output_extension(id.project_id, boost::filesystem::path(filename).extension().string());
@@ -1014,6 +1015,7 @@ void ProjectInteractor::do_result_upload(
     boost::filesystem::path dest_path(filename);
     PrintHost::PrintHostJobData data{std::monostate{}, dest_path};
     data.post_action = post_action;
+    data.request_body_json = std::move(request_body_json);
     do_result_export_inner(id, std::move(config), std::move(data));
 }
 

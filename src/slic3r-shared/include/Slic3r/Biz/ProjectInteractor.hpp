@@ -516,12 +516,14 @@ public:
      * PrintHostData copies gcode data from m_fdm_result_cache.
      * @param print_host_config Destination captured when the upload was requested, so that a later
      * change of the selected physical printer cannot redirect the upload.
+     * @param request_body_json Host specific upload options (e.g. 3DPrinterOS project and printer type).
      */
     void do_result_upload(
         const Domain::SlicingId id,
         const std::string& filename,
         PrintHost::PrintHostAfterUploadAction post_action,
-        const PhysicalPrinter::PhysicalPrinterConfig& print_host_config
+        const PhysicalPrinter::PhysicalPrinterConfig& print_host_config,
+        std::string request_body_json = {}
     );
 
     /**

@@ -16,6 +16,7 @@
 #include <Slic3r/App/LoadingRenderModule.hpp>
 #include <Slic3r/App/Navigator.hpp>
 #include <Slic3r/App/PrusaLinkStorageListener.hpp>
+#include <Slic3r/App/ThreeDPrinterOS.hpp>
 #include <Slic3r/App/Plater/ThumbnailImageGenerator.hpp>
 #include <Slic3r/App/ThumbnailStore.hpp>
 #include <Slic3r/App/ThumbnailStoreUpdater.hpp>
@@ -83,6 +84,7 @@ private:
     Domain::Workbench m_workbench;
     InitParams m_init_params;
     std::unique_ptr<PrintHost::PrusaLinkStorageListener> m_prusalink_storage_listener;
+    std::unique_ptr<ThreeDPrinterOS::OpenUrlListener> m_3dprinteros_open_url_listener;
     std::unique_ptr<IMouse3DBackend> m_mouse_3d_backend;
 
     std::shared_ptr<Plater::ThumbnailImageGenerator> m_thumbnail_image_generator;
