@@ -373,6 +373,7 @@ std::optional<std::string> Client::upload(
     const fs::path& source_path,
     const std::string& filename,
     const std::string& project_id,
+    const std::string& new_project_name,
     ProgressFn progress_fn,
     std::string& error
 ) const
@@ -401,6 +402,9 @@ std::optional<std::string> Client::upload(
         .form_add_file("file", source_path, filename);
     if (!project_id.empty()) {
         http->form_add("project_id", project_id);
+    } else if (!new_project_name.empty()) {
+        http->form_add("project_name", new_project_name);
+        http->form_add("project_color", "grey");
     }
 
     http->on_complete(

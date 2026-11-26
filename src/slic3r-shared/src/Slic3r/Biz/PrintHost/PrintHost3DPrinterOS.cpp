@@ -80,11 +80,13 @@ bool PrintHost3DPrinterOS::perform(ProgressFn progress_fn, RetryFn retry_fn, Err
     }
 
     std::string project_id;
+    std::string project_name;
     std::string printer_type_id;
     if (!m_upload_data.request_body_json.empty()) {
         try {
             const nlohmann::json options = nlohmann::json::parse(m_upload_data.request_body_json);
             project_id      = options.value(ThreeDPrinterOS::OPTION_PROJECT_ID, "");
+            project_name    = options.value(ThreeDPrinterOS::OPTION_PROJECT_NAME, "");
             printer_type_id = options.value(ThreeDPrinterOS::OPTION_PRINTER_TYPE_ID, "");
         } catch (const nlohmann::json::exception& e) {
             SPDLOG_ERROR("3DPrinterOS: Invalid upload options `{}`: {}", m_upload_data.request_body_json, e.what());
@@ -93,9 +95,10 @@ bool PrintHost3DPrinterOS::perform(ProgressFn progress_fn, RetryFn retry_fn, Err
 
     const std::string filename = m_upload_data.dest_path.filename().string();
     SPDLOG_INFO(
-        "3DPrinterOS: Uploading file {} (project: `{}`, printer type: `{}`, print: {})",
+        "3DPrinterOS: Uploading file {} (project: `{}`, new project: `{}`, printer type: `{}`, print: {})",
         filename,
         project_id,
+        project_name,
         printer_type_id,
         m_upload_data.post_action == PrintHostAfterUploadAction::StartPrint
     );
@@ -105,6 +108,7 @@ bool PrintHost3DPrinterOS::perform(ProgressFn progress_fn, RetryFn retry_fn, Err
         m_upload_data.source_path,
         filename,
         project_id,
+        project_name,
         [&progress_fn, canceled](size_t ulnow, size_t ultotal, bool& cancel)
         {
             static const std::string empty;

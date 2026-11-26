@@ -12,6 +12,7 @@
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Log.hpp"
 
+#include <boost/algorithm/string/trim.hpp>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -166,22 +167,55 @@ void ask_upload_options(
 
     // TRN Option of the 3DPrinterOS project dialog: upload without assigning a project.
     const std::string no_project = _u8L("No project (single file)");
+    // TRN Option of the 3DPrinterOS project dialog: create a new project for the upload.
+    const std::string new_project = _u8L("New project...");
+    constexpr std::ptrdiff_t FIXED_ENTRIES = 2;
     std::vector<std::string> project_labels = unique_labels(choices.projects);
-    project_labels.insert(project_labels.begin(), no_project);
-    const std::string project_label = dialogs.show_combo_dialog(
-        // TRN Title of the dialog choosing the 3DPrinterOS project for an upload.
-        _u8L("3DPrinterOS project"),
-        _u8L("Add the uploaded file to project:"),
-        project_labels
-    );
-    if (project_label.empty()) {
-        return; // canceled
-    }
-    if (project_label != no_project) {
-        const auto project_it = std::find(project_labels.begin(), project_labels.end(), project_label);
-        // -1 for the "no project" entry
-        options[Api::OPTION_PROJECT_ID] =
-            choices.projects[std::distance(project_labels.begin(), project_it) - 1].id;
+    project_labels.insert(project_labels.begin(), {no_project, new_project});
+
+    // Repeats when the user backs out of naming a new project.
+    for (;;) {
+        const std::string project_label = dialogs.show_combo_dialog(
+            // TRN Title of the dialog choosing the 3DPrinterOS project for an upload.
+            _u8L("3DPrinterOS project"),
+            _u8L("Add the uploaded file to project:"),
+            project_labels
+        );
+        if (project_label.empty()) {
+            return; // canceled
+        }
+        if (project_label == no_project) {
+            break;
+        }
+        if (project_label != new_project) {
+            const auto project_it = std::find(project_labels.begin(), project_labels.end(), project_label);
+            options[Api::OPTION_PROJECT_ID] =
+                choices.projects[std::distance(project_labels.begin(), project_it) - FIXED_ENTRIES].id;
+            break;
+        }
+
+        std::string name = dialogs.show_input_dialog(
+            // TRN Title of the dialog naming a new 3DPrinterOS project.
+            _u8L("New 3DPrinterOS project"),
+            _u8L("Name of the new project:"),
+            {}
+        );
+        boost::algorithm::trim(name);
+        if (name.empty()) {
+            continue; // canceled or blank, choose again
+        }
+        // Reuse a project of the same name instead of creating a duplicate.
+        const auto existing = std::find_if(
+            choices.projects.begin(),
+            choices.projects.end(),
+            [&name](const Api::CloudItem& project) { return project.name == name; }
+        );
+        if (existing != choices.projects.end()) {
+            options[Api::OPTION_PROJECT_ID] = existing->id;
+        } else {
+            options[Api::OPTION_PROJECT_NAME] = name;
+        }
+        break;
     }
 
     on_chosen(options.dump());

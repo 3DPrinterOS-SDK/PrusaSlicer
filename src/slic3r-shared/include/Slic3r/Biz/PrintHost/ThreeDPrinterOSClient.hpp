@@ -34,6 +34,8 @@ struct CloudItem
 /// Keys of PrintHostJobData::request_body_json understood by PrintHost3DPrinterOS.
 constexpr const char* OPTION_PROJECT_ID      = "project_id";
 constexpr const char* OPTION_PRINTER_TYPE_ID = "printer_type_id";
+/// Name of a project to create for the upload, used when OPTION_PROJECT_ID is empty.
+constexpr const char* OPTION_PROJECT_NAME    = "project_name";
 
 /// Strips nozzle / variant suffixes from a printer preset name, so it can be used to look up
 /// the matching cloud printer type (e.g. "Original Prusa MK4 0.4 nozzle" -> "Original Prusa MK4").
@@ -72,12 +74,15 @@ public:
 
     using ProgressFn = std::function<void(size_t /* uploaded */, size_t /* total */, bool& /* cancel */)>;
 
+    /// @param project_id Existing project to add the file to.
+    /// @param new_project_name Project created by the upload, used only when project_id is empty.
     /// @return Cloud file id of the uploaded file.
     std::optional<std::string> upload(
         const std::string& session,
         const boost::filesystem::path& source_path,
         const std::string& filename,
         const std::string& project_id,
+        const std::string& new_project_name,
         ProgressFn progress_fn,
         std::string& error
     ) const;
